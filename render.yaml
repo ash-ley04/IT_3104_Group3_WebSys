@@ -1,0 +1,25 @@
+# Render blueprint. NOTE: Render's free web service has no persistent disk, so SQLite data would be lost on every
+# redeploy/restart. For real use attach a paid disk (see "disk" below) or point DATABASE_URL at a MySQL database.
+services:
+  - type: web
+    name: ani
+    runtime: python
+    plan: starter            # a persistent disk needs a paid plan
+    buildCommand: pip install -r requirements.txt && python manage.py init-db
+    startCommand: gunicorn run:app --bind 0.0.0.0:$PORT --workers 2 --timeout 60
+    healthCheckPath: /
+    disk:
+      name: ani-data
+      mountPath: /var/data
+      sizeGB: 1
+    envVars:
+      - key: ANI_ENV
+        value: production
+      - key: COOKIE_SECURE
+        value: "1"
+      - key: SECRET_KEY
+        generateValue: true
+      - key: DATABASE_URL
+        value: sqlite:////var/data/ani.db
+      - key: PYTHON_VERSION
+        value: 3.12.7
